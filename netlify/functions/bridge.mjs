@@ -5,9 +5,10 @@ const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'nume
 const price=(m,d)=>m.history.filter(x=>x[0]<=d).sort((a,b)=>a[0].localeCompare(b[0])).at(-1)?.[1]??m.price;
 export default async (req)=>{try{
  if(req.method!=='POST')return response({error:'Method not allowed'},405);
- const raw=await req.text();if(raw.length>500000)return response({error:'Request too large'},413);
+ const raw=await req.text();if(raw.length>4000000)return response({error:'Request too large'},413);
  const a=JSON.parse(raw),store=getStore({name:'posflow',consistency:'strong'}),secret=process.env.NETLIFY_SYNC_KEY||'',auth=req.headers.get('authorization')||'',expected='Bearer '+secret;
  const trusted=secret.length>=32&&Buffer.byteLength(auth)===Buffer.byteLength(expected)&&timingSafeEqual(Buffer.from(auth),Buffer.from(expected));
+ if(raw.length>500000&&!(trusted&&a.action==='publish'))return response({error:'Request too large'},413);
  if(['publish','pull','ack'].includes(a.action)){
  if(!trusted)return response({error:'Unauthorized'},401);
  if(a.action==='publish'){await store.setJSON('snapshot',a.snapshot);return response({ok:true});}
