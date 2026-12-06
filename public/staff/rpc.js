@@ -1,0 +1,3 @@
+// Compatibility adapter for the existing staff UI. No automatic retries of writes.
+window.google={script:{get run(){return runner();}}};
+function runner(success=()=>{},failure=console.error){return new Proxy({}, {get(_,method){if(method==='withSuccessHandler')return fn=>runner(fn,failure);if(method==='withFailureHandler')return fn=>runner(success,fn);return (...args)=>{fetch('/.netlify/functions/staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,args}),cache:'no-store'}).then(async r=>{const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'Request failed');return a.data;}).then(success).catch(failure);};}});}
